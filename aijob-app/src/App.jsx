@@ -1,10 +1,10 @@
-import { useState, useMemo, useCallback } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 const DEFAULT_H0 = 0.83;
 const DEFAULT_D = 0.58;
 
 const SCENARIOS = {
-  optimistic: { labelJa: "楽観的", labelEn: "Optimistic", d: 0.75, fDelta: +1.0 },
+  optimistic: { labelJa: "楽観的", labelEn: "Optimistic", d: 0.75, fDelta: 1.0 },
   base: { labelJa: "基準", labelEn: "Base", d: DEFAULT_D, fDelta: 0 },
   aggressive: { labelJa: "積極的", labelEn: "Aggressive", d: 0.45, fDelta: -0.5 },
 };
@@ -16,13 +16,12 @@ const ROLE_PRESETS = [
     labelEn: "Routine Analyst / Coordinator",
     T: 2,
     F: 1.5,
-    displacementProfile: "compressed first",
+    profileJa: "早期圧縮",
+    profileEn: "Compressed Early",
     defensibilityJa: ["説明責任"],
     defensibilityEn: ["Accountability"],
-    analystNoteJa:
-      "タスクの反復性が高く文脈の深さが低いため、この職種は最も早期に業務圧縮に直面します。説明責任の要件が短期的な緩衝材となっています。",
-    analystNoteEn:
-      "Because the work is highly repetitive and light on context depth, this role faces compression earlier than most. Accountability requirements provide a modest short-term buffer.",
+    noteJa: "反復性が高く文脈の深さが低いため、比較的早く業務圧縮に直面しやすい職種です。",
+    noteEn: "Because the work is repetitive and light on context depth, this role is exposed to workflow compression relatively early.",
   },
   {
     id: "junior_software",
@@ -30,13 +29,12 @@ const ROLE_PRESETS = [
     labelEn: "Junior Software / Coding-Focused",
     T: 4,
     F: 1.0,
-    displacementProfile: "rapidly reshaped",
+    profileJa: "急速に再編",
+    profileEn: "Rapidly Reshaped",
     defensibilityJa: ["判断力", "説明責任"],
     defensibilityEn: ["Judgment", "Accountability"],
-    analystNoteJa:
-      "コーディングタスクはAIによる拡張に非常に適しています。この職種は生成よりも高度な判断とレビューへと急速に移行しています。",
-    analystNoteEn:
-      "Coding tasks are highly compatible with AI augmentation. This role is shifting quickly from raw generation work toward higher-order judgment and review.",
+    noteJa: "定型実装はAIに吸収されやすく、レビューや設計判断へ役割が移行しやすい領域です。",
+    noteEn: "Routine implementation is readily absorbed by AI, pushing the role toward review and design judgment.",
   },
   {
     id: "content_ops",
@@ -44,83 +42,12 @@ const ROLE_PRESETS = [
     labelEn: "Basic Copy / Content Operations",
     T: 2,
     F: 1.0,
-    displacementProfile: "highly exposed",
+    profileJa: "高リスク",
+    profileEn: "Highly Exposed",
     defensibilityJa: ["ブランド判断"],
     defensibilityEn: ["Brand Judgment"],
-    analystNoteJa:
-      "タスクのホライズンが短く規制上の摩擦も少ないため、この職種は最もリスクにさらされています。ブランドや表現の判断が主要な人間の強みです。",
-    analystNoteEn:
-      "With a short task horizon and limited regulatory friction, this role is among the most exposed. Brand and expression judgment remain the main human advantages.",
-  },
-  {
-    id: "mid_knowledge",
-    labelJa: "中堅ナレッジワーカー",
-    labelEn: "Mid-Level Knowledge Worker",
-    T: 8,
-    F: 1.5,
-    displacementProfile: "gradually reshaped",
-    defensibilityJa: ["判断力", "説得力", "説明責任"],
-    defensibilityEn: ["Judgment", "Persuasion", "Accountability"],
-    analystNoteJa:
-      "総合的な判断や領域横断的な思考を要する長いタスクが意味ある猶予期間を与えています。移行は急激な置き換えではなく、段階的なワークフロー圧縮を通じて進む可能性が高いです。",
-    analystNoteEn:
-      "Longer tasks that require synthesis and cross-domain thinking provide meaningful runway. Change is more likely to arrive through gradual workflow compression than sudden replacement.",
-  },
-  {
-    id: "manager_strategy",
-    labelJa: "マネージャー／戦略／クロスファンクショナルリード",
-    labelEn: "Manager / Strategy / Cross-Functional Lead",
-    T: 16,
-    F: 2.5,
-    displacementProfile: "judgment protected",
-    defensibilityJa: ["判断力", "説得力", "信頼", "説明責任"],
-    defensibilityEn: ["Judgment", "Persuasion", "Trust", "Accountability"],
-    analystNoteJa:
-      "数日から数週間にわたるタスクのホライズンと高い社会的・政治的複雑性が、この職種を近期の自動化圧力から守っています。AIは代替ではなく力の増幅器として機能します。",
-    analystNoteEn:
-      "Task horizons spanning days or weeks plus high social and political complexity protect this role from near-term automation pressure. AI acts more as a force multiplier than a direct substitute.",
-  },
-  {
-    id: "regulated_professional",
-    labelJa: "高信頼度・規制業種の専門職",
-    labelEn: "High-Trust Regulated Professional",
-    T: 8,
-    F: 3.5,
-    displacementProfile: "adoption constrained",
-    defensibilityJa: ["規制", "信頼", "説明責任"],
-    defensibilityEn: ["Regulation", "Trust", "Accountability"],
-    analystNoteJa:
-      "規制・責任フレームワークが導入速度を大幅に制限します。技術能力が成熟しても、制度的なゲートキーピングにより展開タイムラインは大幅に遅延します。",
-    analystNoteEn:
-      "Regulatory and liability frameworks materially slow adoption. Even when technology is ready, institutional gatekeeping can delay deployment for years.",
-  },
-  {
-    id: "people_facing",
-    labelJa: "対人・リレーションシップ職",
-    labelEn: "People-Facing Relationship Role",
-    T: 6,
-    F: 3.0,
-    displacementProfile: "trust protected",
-    defensibilityJa: ["信頼", "説得力", "判断力"],
-    defensibilityEn: ["Trust", "Persuasion", "Judgment"],
-    analystNoteJa:
-      "人間関係への期待と信頼ベースのインタラクションの社会的ダイナミクスが、顧客対応の文脈でAI代替に対する強い摩擦を生み出しています。",
-    analystNoteEn:
-      "Social expectations around human relationships and trust-based interaction create strong friction against AI substitution in customer-facing settings.",
-  },
-  {
-    id: "physical_robotics",
-    labelJa: "フィジカル／ロボティクス依存職",
-    labelEn: "Physical / Robotics-Dependent Role",
-    T: 12,
-    F: 4.0,
-    displacementProfile: "robotics gated",
-    defensibilityJa: ["物理世界の複雑性", "信頼"],
-    defensibilityEn: ["Physical Complexity", "Trust"],
-    analystNoteJa:
-      "移行はソフトウェア能力よりもロボティクスハードウェアの成熟度と展開コストに依存しています。物理環境の多様性が大きな摩擦を加えています。",
-    analystNoteEn:
-      "The transition depends less on software progress and more on robotics maturity and deployment cost. Real-world environmental variability adds major friction.",
+    noteJa: "短いタスクと低い摩擦により、早期に再編されやすい職種です。",
+    noteEn: "Short tasks and low friction make this role more likely to be reshaped early.",
   },
   {
     id: "web_developer",
@@ -128,27 +55,12 @@ const ROLE_PRESETS = [
     labelEn: "Web Developer",
     T: 6,
     F: 1.0,
-    displacementProfile: "rapidly reshaped",
+    profileJa: "急速に再編",
+    profileEn: "Rapidly Reshaped",
     defensibilityJa: ["判断力", "システム設計", "説明責任"],
     defensibilityEn: ["Judgment", "System Design", "Accountability"],
-    analystNoteJa:
-      "フロントエンドのコーディングタスクはAIによる自動補完・生成に非常に適しており、定型的な実装は急速に圧縮されます。アーキテクチャ判断・パフォーマンス最適化・クロスブラウザ対応などの上位判断が人間の強みとして残ります。",
-    analystNoteEn:
-      "Frontend coding is highly compatible with AI-assisted completion and generation, so routine implementation work compresses quickly. Architecture, performance optimization, and cross-browser judgment remain strong human domains.",
-  },
-  {
-    id: "ux_designer",
-    labelJa: "UXデザイナー",
-    labelEn: "UX Designer",
-    T: 10,
-    F: 2.0,
-    displacementProfile: "gradually reshaped",
-    defensibilityJa: ["判断力", "共感", "説得力", "信頼"],
-    defensibilityEn: ["Judgment", "Empathy", "Persuasion", "Trust"],
-    analystNoteJa:
-      "ワイヤーフレーム生成や情報設計の定型作業はAIが担いやすい一方、ユーザーの文脈理解・ステークホルダーとの交渉・体験の意図設計は人間固有の判断領域です。ツール層での変化は速くても、役割の核心は比較的安定しています。",
-    analystNoteEn:
-      "AI can handle routine wireframing and information architecture tasks, but user context interpretation, stakeholder negotiation, and intentional experience design remain deeply human judgments.",
+    noteJa: "定型UI実装やボイラープレート生成は強く圧縮される一方、設計判断は残りやすいです。",
+    noteEn: "Boilerplate and routine UI implementation compress quickly, while architecture and tradeoff judgment remain human-heavy.",
   },
   {
     id: "ui_designer",
@@ -156,816 +68,700 @@ const ROLE_PRESETS = [
     labelEn: "UI Designer",
     T: 5,
     F: 1.5,
-    displacementProfile: "compressed first",
-    defensibilityJa: ["ブランド判断", "審美眼", "説明責任"],
-    defensibilityEn: ["Brand Judgment", "Taste", "Accountability"],
-    analystNoteJa:
-      "ビジュアルコンポーネントの生成・バリアント展開はAIが最も得意とする領域の一つです。定型的なUI制作は早期に圧縮されますが、ブランドの一貫性維持・デザインシステムの統治・クリエイティブな意思決定は人間の役割として残ります。",
-    analystNoteEn:
-      "Generating visual components and variations is one of AI's strongest areas. Routine UI production compresses early, while brand consistency, design-system governance, and creative decision-making remain human-led.",
+    profileJa: "早期圧縮",
+    profileEn: "Compressed Early",
+    defensibilityJa: ["ブランド判断", "審美眼"],
+    defensibilityEn: ["Brand Judgment", "Taste"],
+    noteJa: "定型的なバリアント制作は自動化されやすい一方、デザイン統治は人間に残りやすいです。",
+    noteEn: "Routine visual variants are easier to automate, while design governance remains more human-led.",
   },
   {
-    id: "ux_researcher",
-    labelJa: "UXリサーチャー",
-    labelEn: "UX Researcher",
+    id: "ux_designer",
+    labelJa: "UXデザイナー",
+    labelEn: "UX Designer",
+    T: 10,
+    F: 2.0,
+    profileJa: "段階的に再編",
+    profileEn: "Gradually Reshaped",
+    defensibilityJa: ["判断力", "共感", "説得力", "信頼"],
+    defensibilityEn: ["Judgment", "Empathy", "Persuasion", "Trust"],
+    noteJa: "生成作業は効率化されても、体験設計の意図や文脈理解は人間の強みとして残ります。",
+    noteEn: "Generative tasks speed up, but intent, context, and product experience judgment remain durable human strengths.",
+  },
+  {
+    id: "mid_knowledge",
+    labelJa: "中堅ナレッジワーカー",
+    labelEn: "Mid-Level Knowledge Worker",
+    T: 8,
+    F: 1.5,
+    profileJa: "段階的に再編",
+    profileEn: "Gradually Reshaped",
+    defensibilityJa: ["判断力", "説得力", "説明責任"],
+    defensibilityEn: ["Judgment", "Persuasion", "Accountability"],
+    noteJa: "長めのタスクと統合的判断が、急激な置き換えよりも段階的な圧縮をもたらします。",
+    noteEn: "Longer tasks and synthesis-heavy judgment lead more to gradual compression than sudden replacement.",
+  },
+  {
+    id: "manager_strategy",
+    labelJa: "マネージャー／戦略／クロスファンクショナルリード",
+    labelEn: "Manager / Strategy / Cross-Functional Lead",
     T: 16,
     F: 2.5,
-    displacementProfile: "judgment protected",
-    defensibilityJa: ["共感", "判断力", "信頼", "説得力"],
-    defensibilityEn: ["Empathy", "Judgment", "Trust", "Persuasion"],
-    analystNoteJa:
-      "定量分析や文字起こしはAIが代替しますが、インタビュー設計・参加者との信頼構築・洞察の解釈・組織への説得は、人間の存在と判断に強く依存します。リサーチの核心は人間関係と意味の構築にあります。",
-    analystNoteEn:
-      "AI can replace transcription and much of the quantitative analysis, but interview design, participant trust-building, insight interpretation, and organizational persuasion remain strongly human.",
+    profileJa: "判断力で保護",
+    profileEn: "Judgment Protected",
+    defensibilityJa: ["判断力", "説得力", "信頼", "説明責任"],
+    defensibilityEn: ["Judgment", "Persuasion", "Trust", "Accountability"],
+    noteJa: "長い意思決定サイクルと政治的・社会的複雑性が、近い将来の完全代替を抑えます。",
+    noteEn: "Long decision cycles and social-political complexity reduce the odds of near-term full replacement.",
   },
   {
-    id: "service_designer",
-    labelJa: "サービスデザイナー",
-    labelEn: "Service Designer",
-    T: 20,
-    F: 3.0,
-    displacementProfile: "judgment protected",
-    defensibilityJa: ["判断力", "説得力", "信頼", "システム思考"],
-    defensibilityEn: ["Judgment", "Persuasion", "Trust", "Systems Thinking"],
-    analystNoteJa:
-      "複数のステークホルダー・部門・タッチポイントにまたがるサービス設計は、高度な文脈理解と政治的判断を要します。タスクホライズンが長く社会的複雑性が高いため、近期の自動化圧力には比較的強い耐性があります。",
-    analystNoteEn:
-      "Service design across multiple stakeholders, functions, and touchpoints requires deep context and political judgment. Long task horizons and social complexity make it comparatively resilient in the near term.",
-  },
-  {
-    id: "backend_developer",
-    labelJa: "バックエンドデベロッパー",
-    labelEn: "Backend Developer",
+    id: "regulated_professional",
+    labelJa: "高信頼度・規制業種の専門職",
+    labelEn: "High-Trust Regulated Professional",
     T: 8,
-    F: 1.2,
-    displacementProfile: "rapidly reshaped",
-    defensibilityJa: ["判断力", "システム設計", "説明責任"],
-    defensibilityEn: ["Judgment", "System Design", "Accountability"],
-    analystNoteJa:
-      "CRUD実装・API定型処理・ボイラープレートコードはAIが得意とする領域です。しかしデータモデリング・スケーラビリティ設計・セキュリティ判断・障害対応はシステム全体の理解と責任を要し、人間の判断が中核であり続けます。",
-    analystNoteEn:
-      "CRUD implementation, standard API patterns, and boilerplate code are well suited to AI. But data modeling, scalability design, security judgment, and incident response still require whole-system understanding and accountability.",
+    F: 3.5,
+    profileJa: "導入制約あり",
+    profileEn: "Adoption Constrained",
+    defensibilityJa: ["規制", "信頼", "説明責任"],
+    defensibilityEn: ["Regulation", "Trust", "Accountability"],
+    noteJa: "技術の成熟よりも制度・責任・監査要件が導入速度を遅らせる典型的な領域です。",
+    noteEn: "Institutional, liability, and audit constraints slow deployment more than raw technical capability.",
+  },
+  {
+    id: "people_facing",
+    labelJa: "対人・リレーションシップ職",
+    labelEn: "People-Facing Relationship Role",
+    T: 6,
+    F: 3.0,
+    profileJa: "信頼で保護",
+    profileEn: "Trust Protected",
+    defensibilityJa: ["信頼", "説得力", "判断力"],
+    defensibilityEn: ["Trust", "Persuasion", "Judgment"],
+    noteJa: "人間関係と信頼構築が主要価値のため、単純代替には摩擦が強く働きます。",
+    noteEn: "Because trust and relationship-building are core value drivers, simple substitution faces strong friction.",
+  },
+  {
+    id: "physical_robotics",
+    labelJa: "フィジカル／ロボティクス依存職",
+    labelEn: "Physical / Robotics-Dependent Role",
+    T: 12,
+    F: 4.0,
+    profileJa: "ロボティクス依存",
+    profileEn: "Robotics Gated",
+    defensibilityJa: ["物理世界の複雑性", "信頼"],
+    defensibilityEn: ["Physical Complexity", "Trust"],
+    noteJa: "ソフトウェア性能だけでなく、現場導入とハードウェアの制約が大きく影響します。",
+    noteEn: "Deployment depends not just on software capability, but on hardware maturity and real-world execution.",
   },
 ];
 
-const safeClamp = (val, min = 0.01, max = 100) =>
-  Math.min(max, Math.max(min, Number(val) || min));
-
-const calculateYearsToAutomation = (T, H0, D, F) => {
-  const safeT = safeClamp(T, 0.01);
-  const safeH0 = safeClamp(H0, 0.01);
-  const safeD = safeClamp(D, 0.01);
-  const safeF = safeClamp(F, 0);
-  return Math.log2(safeT / safeH0) * safeD + safeF;
-};
-
-const addFractionalYears = (date, years) => {
-  const wholeYears = Math.floor(years);
-  const fractionalPart = years - wholeYears;
-  const result = new Date(date);
-  result.setFullYear(result.getFullYear() + wholeYears);
-  result.setDate(result.getDate() + Math.round(fractionalPart * 365.2425));
-  return result;
-};
-
-const diffToYMD = (startDate, endDate) => {
-  const start = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
-  const end = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
-
-  if (end <= start) {
-    return { years: 0, months: 0, days: 0 };
-  }
-
-  let years = end.getFullYear() - start.getFullYear();
-  let months = end.getMonth() - start.getMonth();
-  let days = end.getDate() - start.getDate();
-
-  if (days < 0) {
-    const prevMonthDays = new Date(end.getFullYear(), end.getMonth(), 0).getDate();
-    days += prevMonthDays;
-    months -= 1;
-  }
-
-  if (months < 0) {
-    months += 12;
-    years -= 1;
-  }
-
-  return { years: Math.max(0, years), months: Math.max(0, months), days: Math.max(0, days) };
-};
-
-const getInterpretationBand = (years) => {
-  if (years < 3) return "near-term";
-  if (years <= 6) return "medium-term";
-  return "long-term";
-};
-
-const getScenarioAdjustedValues = (role, scenarioKey) => {
-  const scenario = SCENARIOS[scenarioKey];
-  const F = safeClamp(role.F + scenario.fDelta, 0);
-  return { D: scenario.d, F };
-};
-
-const buildComparisonDataset = (H0, scenarioKey, language) => {
-  return ROLE_PRESETS.map((role) => {
-    const { D, F } = getScenarioAdjustedValues(role, scenarioKey);
-    const years = calculateYearsToAutomation(role.T, H0, D, F);
-    return {
-      id: role.id,
-      label: language === "ja" ? role.labelJa : role.labelEn,
-      years,
-    };
-  }).sort((a, b) => a.years - b.years);
-};
-
-const formatYears = (y) => Math.max(0, y).toFixed(1);
-
-const formatDateLabel = (date, language) =>
-  new Intl.DateTimeFormat(language === "ja" ? "ja-JP" : "en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  }).format(date);
-
-const getRoleOutcomeLabel = (profile, language) => {
-  const map = {
-    "compressed first": { ja: "早期圧縮", en: "Compressed Early" },
-    "rapidly reshaped": { ja: "急速に再編", en: "Rapidly Reshaped" },
-    "highly exposed": { ja: "高リスク", en: "Highly Exposed" },
-    "gradually reshaped": { ja: "段階的に再編", en: "Gradually Reshaped" },
-    "judgment protected": { ja: "判断力で保護", en: "Protected by Judgment" },
-    "adoption constrained": { ja: "導入制約あり", en: "Adoption Constrained" },
-    "trust protected": { ja: "信頼で保護", en: "Protected by Trust" },
-    "robotics gated": { ja: "ロボティクス依存", en: "Robotics Gated" },
-  };
-  return map[profile]?.[language] || profile;
-};
-
-const getSensitivitySummary = (role, H0, scenarioKey, language) => {
-  const baseAdj = getScenarioAdjustedValues(role, "base");
-  const scenAdj = getScenarioAdjustedValues(role, scenarioKey);
-  const baseYears = calculateYearsToAutomation(role.T, H0, DEFAULT_D, baseAdj.F);
-  const scenYears = calculateYearsToAutomation(role.T, H0, scenAdj.D, scenAdj.F);
-  const delta = scenYears - baseYears;
-  const absDelta = Math.abs(delta);
-
-  const copy = {
-    ja: {
-      unchanged: "変化なし",
-      delayed: "後ろ倒し",
-      accelerated: "前倒し",
-      stable: "比較的安定",
-      moderate: "中程度の感度",
-      high: "高感度",
-      scenarioDesc: {
-        optimistic: "能力の倍増ペースが遅く、摩擦の仮定が高いため、推計が延長されます。",
-        base: "デフォルトの仮定が適用されており、調整はありません。",
-        aggressive: "倍増ペースが速く、摩擦の仮定が低いため、推計が短縮されます。",
-      },
-    },
-    en: {
-      unchanged: "No change",
-      delayed: "delayed",
-      accelerated: "pulled forward",
-      stable: "Relatively stable",
-      moderate: "Moderately sensitive",
-      high: "Highly sensitive",
-      scenarioDesc: {
-        optimistic: "The estimate stretches because capability doubles more slowly and friction assumptions are higher.",
-        base: "Default assumptions are applied, so there is no scenario adjustment.",
-        aggressive: "The estimate shortens because capability doubles faster and friction assumptions are lower.",
-      },
-    },
-  }[language];
-
-  const direction = delta > 0 ? copy.delayed : copy.accelerated;
-  const sensitivity = absDelta < 0.5 ? copy.stable : absDelta < 2 ? copy.moderate : copy.high;
-
-  return { delta, absDelta, direction, sensitivity, unchanged: copy.unchanged, description: copy.scenarioDesc[scenarioKey] };
-};
+const TAB_KEYS = ["settings", "assessment", "comparison", "formula"];
 
 const copy = {
   ja: {
-    title: "AI職種代替タイマー",
-    subtitle: "タスク自動化圧力モデラー · 労働力シナリオ分析",
-    liveModel: "ライブモデル",
-    timerUntil: "推計日までのタイマー",
-    estimatedDate: "推計日",
+    appTitle: "SKYNET 代替タイマー",
+    appSub: "役割別の失業を可視化するカウントダウン",
+    live: "ライブモデル",
+    toggle: "EN",
+    until: "失業日まで",
+    targetDate: "失業日",
     selectedRole: "対象職種",
-    noteTitle: "信頼性に関する注記：",
-    noteBody:
-      "この推計は現在のトレジェクトリ仮定のもとでのタスク自動化圧力を反映しています。実際のタイムラインは規制変化・導入経済・社会的信頼のダイナミクスによって変動します。",
-    tabs: { overview: "概要", parameters: "パラメータ", assessment: "職種評価", sensitivity: "感度" },
-    years: "年",
-    months: "か月",
-    days: "日",
-    decimalYears: "小数年数",
-    modelSettings: "モデル設定",
-    reset: "リセット",
-    role: "職種",
+    tabs: {
+      settings: "モデル設定",
+      assessment: "職種アセスメント",
+      comparison: "職種間比較",
+      formula: "モデル計算式",
+    },
     scenario: "シナリオ",
-    sliders: {
-      t: "T – タスクホライズン（時間）",
-      h0: "H₀ – AIホライズン（時間）",
-      d: "D – 倍増時間（年）",
-      f: "F – 摩擦バッファ（年）",
-    },
+    role: "職種",
+    reset: "リセット",
+    taskHorizon: "T – タスクホライズン",
+    aiHorizon: "H₀ – AIホライズン",
+    doubling: "D – 倍増時間",
+    friction: "F – 摩擦バッファ",
+    hours: "時間",
+    years: "年",
+    pressure: "自動化圧力",
+    note: "分析メモ",
+    defenses: "人間の防御要因",
+    comparisonCaption: "すべての職種の推計年数（昇順）",
     formulaTitle: "モデル計算式",
-    formulaText: "自動化までの年数 = log₂(T / H₀) × D + F",
-    definitions: {
-      t: "職種における典型的な中断なしタスク時間（時間）",
-      h0: "現在のAIが持続できるタスクホライズン（時間）",
-      d: "AIの能力倍増時間（年）",
-      f: "展開摩擦と制度的なラグ（年）",
+    formulaExplain1: "自動化までの年数 = log₂(T / H₀) × D + F",
+    formulaExplain2: "技術性能だけでなく、導入摩擦・信頼・規制が実際のタイムラインを大きく左右します。",
+    labels: {
+      years: "年",
+      months: "ヶ月",
+      days: "日",
+      hours: "時間",
+      minutes: "分",
+      seconds: "秒",
     },
-    formulaNotes: [
-      "能力の成長だけが職業変化の速度を決めるわけではありません。摩擦・規制・信頼のダイナミクスは、生のモデル性能と同様に重要です。",
-      "展開遅延・制度的慣性・経済的インセンティブは、技術的準備状況とは独立して導入速度に影響します。",
-    ],
-    assessmentTitle: "職種アセスメント",
-    profile: "代替プロファイル",
-    defensibility: "人間の防御要因",
-    phases: [
-      ["タスク支援", "AIがサブタスクを補助"],
-      ["ワークフロー圧縮", "業務の範囲が縮小"],
-      ["役割再設計", "人間の役割が根本的に変化"],
-    ],
-    comparisonTitle: "職種間比較",
-    short: "短期",
-    medium: "中期",
-    long: "長期",
-    ascending: "昇順ソート",
-    sensitivityTitle: "シナリオ感度",
-    diffFromBase: "基準推計との差",
-    modelSensitivity: "モデル感度",
-    disclaimerTitle: "モデルの限界と免責事項",
-    disclaimer1:
-      "このツールはタスクの自動化圧力を推計するものであり、職業の完全な消滅を予測するものではありません。実際の結果は導入状況・規制・経済・人間の信頼に依存します。",
-    disclaimer2:
-      "職業全体は急激に消えるのではなく、段階的に進化するのが一般的です：タスク支援 → ワークフロー圧縮 → 役割再設計 → 部分的代替。このモデルは意味ある圧力の始まりを捉えるものであり、最終的なエンドポイントではありません。",
-    narratives: {
-      "near-term": "この職種のタスク群は近い将来、自動化の圧力に直面する可能性が高いです。",
-      "medium-term": "この職種は広範な代替が起きる前に再編される可能性があります。",
-      "long-term": "摩擦・信頼・規制・実世界の複雑性により、この職種は比較的耐性があるとみられます。",
-    },
-    bandLabels: {
-      "near-term": "短期的な自動化圧力",
-      "medium-term": "中期的な自動化圧力",
-      "long-term": "長期的な自動化圧力",
-    },
-    currentParameters: "現在のパラメータ",
-    taskHorizon: "タスクホライズン",
-    aiHorizon: "AIホライズン",
-    doublingTime: "倍増時間",
-    friction: "摩擦バッファ",
-    comparisonMeta: "シナリオ",
-    sensitivityHint: "上部のシナリオ切り替えを調整して、仮定の変化がこの推計にどう影響するかを確認してください。",
-    sensitivitySentence: (scenarioLabel, years, sensitivity) =>
-      `この職種の推計は${scenarioLabel}の仮定のもとで${years}年変動しており、シナリオ選択に対して${sensitivity}であることを示しています。`,
-    estimateMoved: (years, direction) => `推計が${years}年${direction}`,
+    reliability: "これは職業の完全消滅予測ではなく、意味のある自動化圧力が始まる時期の推計です。",
+    countdownMeta: "秒まで表示",
+    roleCount: "比較対象職種",
   },
   en: {
-    title: "AI Job Displacement Timer",
-    subtitle: "Task Automation Pressure Modeler · Workforce Scenario Analysis",
-    liveModel: "Live model",
-    timerUntil: "Timer until estimated date",
-    estimatedDate: "Estimated date",
+    appTitle: "SKYNET Job Displacement Timer",
+    appSub: "A clearer countdown view of automation pressure by role",
+    live: "Live Model",
+    toggle: "JP",
+    until: "Target jobloss date",
+    targetDate: "Estimated jobloss date",
     selectedRole: "Selected role",
-    noteTitle: "Reliability note:",
-    noteBody:
-      "This estimate reflects task-automation pressure under the current trajectory assumptions. Real timelines can shift based on regulation, adoption economics, and social trust dynamics.",
-    tabs: { overview: "Overview", parameters: "Parameters", assessment: "Assessment", sensitivity: "Sensitivity" },
-    years: "Years",
-    months: "Months",
-    days: "Days",
-    decimalYears: "Decimal years",
-    modelSettings: "Model settings",
-    reset: "Reset",
-    role: "Role",
+    tabs: {
+      settings: "Settings",
+      assessment: "Assessment",
+      comparison: "Comparison",
+      formula: "Formula",
+    },
     scenario: "Scenario",
-    sliders: {
-      t: "T – Task Horizon (hours)",
-      h0: "H₀ – AI Horizon (hours)",
-      d: "D – Doubling Time (years)",
-      f: "F – Friction Buffer (years)",
+    role: "Role",
+    reset: "Reset",
+    taskHorizon: "T – Task Horizon",
+    aiHorizon: "H₀ – AI Horizon",
+    doubling: "D – Doubling Time",
+    friction: "F – Friction Buffer",
+    hours: "hrs",
+    years: "yrs",
+    pressure: "Automation Pressure",
+    note: "Analyst Note",
+    defenses: "Human Defenses",
+    comparisonCaption: "Estimated years across all roles, sorted ascending",
+    formulaTitle: "Model Formula",
+    formulaExplain1: "Years to automation = log₂(T / H₀) × D + F",
+    formulaExplain2: "The timeline depends not just on technical performance, but also on rollout friction, trust, and regulation.",
+    labels: {
+      years: "YEARS",
+      months: "MONTHS",
+      days: "DAYS",
+      hours: "HOURS",
+      minutes: "MINUTES",
+      seconds: "SECONDS",
     },
-    formulaTitle: "Model formula",
-    formulaText: "Years to automation = log₂(T / H₀) × D + F",
-    definitions: {
-      t: "Typical uninterrupted task time for the role (hours)",
-      h0: "Current task horizon AI can sustain (hours)",
-      d: "Capability doubling time for AI (years)",
-      f: "Deployment friction and institutional lag (years)",
-    },
-    formulaNotes: [
-      "Capability growth alone does not determine the speed of occupational change. Friction, regulation, and trust dynamics matter just as much as raw model performance.",
-      "Deployment delays, institutional inertia, and economic incentives affect adoption speed independently of technical readiness.",
-    ],
-    assessmentTitle: "Role assessment",
-    profile: "Displacement profile",
-    defensibility: "Human defensibility factors",
-    phases: [
-      ["Task Assist", "AI supports sub-tasks"],
-      ["Workflow Compression", "Scope of work shrinks"],
-      ["Role Redesign", "Human role changes fundamentally"],
-    ],
-    comparisonTitle: "Cross-role comparison",
-    short: "Short",
-    medium: "Medium",
-    long: "Long",
-    ascending: "Sorted ascending",
-    sensitivityTitle: "Scenario sensitivity",
-    diffFromBase: "Difference from base case",
-    modelSensitivity: "Model sensitivity",
-    disclaimerTitle: "Model limits and disclaimer",
-    disclaimer1:
-      "This tool estimates task-automation pressure; it does not predict the total disappearance of an occupation. Actual outcomes depend on adoption, regulation, economics, and human trust.",
-    disclaimer2:
-      "Occupations typically evolve gradually rather than vanish all at once: task assist → workflow compression → role redesign → partial substitution. This model is aimed at the start of meaningful pressure, not a final end state.",
-    narratives: {
-      "near-term": "This role is likely to face meaningful automation pressure in the near term.",
-      "medium-term": "This role may be reshaped before broad replacement occurs.",
-      "long-term": "Friction, trust, regulation, and real-world complexity make this role relatively resilient.",
-    },
-    bandLabels: {
-      "near-term": "Near-term automation pressure",
-      "medium-term": "Mid-term automation pressure",
-      "long-term": "Long-term automation pressure",
-    },
-    currentParameters: "Current parameters",
-    taskHorizon: "Task horizon",
-    aiHorizon: "AI horizon",
-    doublingTime: "Doubling time",
-    friction: "Friction buffer",
-    comparisonMeta: "Scenario",
-    sensitivityHint: "Switch the scenario above to see how changing assumptions affects this estimate.",
-    sensitivitySentence: (scenarioLabel, years, sensitivity) =>
-      `Under the ${scenarioLabel} assumptions, this estimate moves by ${years} years, which indicates ${sensitivity.toLowerCase()} to scenario choice.`,
-    estimateMoved: (years, direction) => `Estimate ${direction} by ${years} years`,
+    reliability: "This is not a prediction of total job extinction. It estimates when meaningful automation pressure begins.",
+    countdownMeta: "Showing all the way to seconds",
+    roleCount: "Roles compared",
   },
 };
 
-const Tag = ({ children, color = "slate" }) => {
-  const colors = {
-    slate: "bg-slate-100 text-slate-600 border-slate-200",
-    amber: "bg-amber-50 text-amber-700 border-amber-200",
-    blue: "bg-blue-50 text-blue-700 border-blue-200",
-    emerald: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    rose: "bg-rose-50 text-rose-700 border-rose-200",
+const clamp = (value, min = 0.01, max = 100) =>
+  Math.min(max, Math.max(min, Number(value) || min));
+
+const calculateYearsToAutomation = (T, H0, D, F) => {
+  const safeT = clamp(T, 0.01);
+  const safeH0 = clamp(H0, 0.01);
+  const safeD = clamp(D, 0.01);
+  const safeF = clamp(F, 0);
+  return Math.log2(safeT / safeH0) * safeD + safeF;
+};
+
+const getBand = (years) => {
+  if (years < 3) return "near";
+  if (years <= 6) return "mid";
+  return "long";
+};
+
+const getBandStyles = (band) => {
+  if (band === "near") {
+    return {
+      pageGlow: "from-red-500/10 via-orange-500/5 to-transparent",
+      accent: "text-red-300",
+      pill: "border-red-300/45 bg-red-300/12 text-red-100",
+      segment: "border-red-200/30 bg-white/[0.08]",
+      headerBar: "from-red-400 via-orange-300 to-amber-200",
+      dot: "bg-red-300",
+      selected: "border-red-300/45 bg-red-300/12",
+      meter: "from-red-500 via-orange-400 to-amber-300",
+    };
+  }
+  if (band === "mid") {
+    return {
+      pageGlow: "from-amber-400/10 via-yellow-300/5 to-transparent",
+      accent: "text-amber-200",
+      pill: "border-amber-200/45 bg-amber-200/12 text-amber-50",
+      segment: "border-amber-200/25 bg-white/[0.08]",
+      headerBar: "from-amber-300 via-yellow-200 to-lime-200",
+      dot: "bg-amber-200",
+      selected: "border-amber-200/45 bg-amber-200/12",
+      meter: "from-amber-400 via-yellow-300 to-lime-300",
+    };
+  }
+  return {
+    pageGlow: "from-emerald-400/10 via-cyan-300/5 to-transparent",
+    accent: "text-emerald-200",
+    pill: "border-emerald-200/45 bg-emerald-200/12 text-emerald-50",
+    segment: "border-emerald-200/25 bg-white/[0.08]",
+    headerBar: "from-emerald-300 via-cyan-200 to-sky-200",
+    dot: "bg-emerald-200",
+    selected: "border-emerald-200/45 bg-emerald-200/12",
+    meter: "from-emerald-400 via-cyan-300 to-sky-300",
   };
+};
+
+const getFutureDate = (yearsFromNow) =>
+  new Date(Date.now() + yearsFromNow * 365.25 * 24 * 60 * 60 * 1000);
+
+const formatDate = (date, lang) =>
+  new Intl.DateTimeFormat(lang === "ja" ? "ja-JP" : "en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  }).format(date);
+
+function getDetailedCountdown(targetDate) {
+  const now = new Date();
+  let cursor = new Date(now);
+  const end = new Date(targetDate);
+
+  if (end <= cursor) {
+    return { years: 0, months: 0, days: 0, hours: 0, minutes: 0, seconds: 0 };
+  }
+
+  let years = end.getFullYear() - cursor.getFullYear();
+  let probe = new Date(cursor);
+  probe.setFullYear(probe.getFullYear() + years);
+  if (probe > end) {
+    years -= 1;
+    probe = new Date(cursor);
+    probe.setFullYear(probe.getFullYear() + years);
+  }
+  cursor = probe;
+
+  let months = 0;
+  while (months < 12) {
+    const next = new Date(cursor);
+    next.setMonth(next.getMonth() + 1);
+    if (next <= end) {
+      cursor = next;
+      months += 1;
+    } else {
+      break;
+    }
+  }
+
+  const remaining = Math.max(0, end.getTime() - cursor.getTime());
+  const dayMs = 24 * 60 * 60 * 1000;
+  const hourMs = 60 * 60 * 1000;
+  const minuteMs = 60 * 1000;
+
+  const days = Math.floor(remaining / dayMs);
+  const hours = Math.floor((remaining % dayMs) / hourMs);
+  const minutes = Math.floor((remaining % hourMs) / minuteMs);
+  const seconds = Math.floor((remaining % minuteMs) / 1000);
+
+  return { years, months, days, hours, minutes, seconds };
+}
+
+function Tag({ children }) {
   return (
-    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${colors[color]}`}>
+    <span className="inline-flex items-center rounded-full border border-white/16 bg-white/10 px-3 py-1 text-xs font-semibold text-white">
       {children}
     </span>
   );
-};
+}
 
-const SliderRow = ({ label, value, min, max, step, onChange, displayValue }) => (
-  <div className="space-y-1.5">
-    <div className="flex justify-between items-center gap-3">
-      <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">{label}</label>
-      <span className="text-sm font-mono font-bold text-slate-800 bg-slate-100 px-2 py-0.5 rounded-md whitespace-nowrap">
-        {displayValue ?? value}
-      </span>
-    </div>
-    <input
-      type="range"
-      min={min}
-      max={max}
-      step={step}
-      value={value}
-      onChange={(e) => onChange(parseFloat(e.target.value))}
-      className="w-full h-1.5 bg-slate-200 rounded-full appearance-none cursor-pointer accent-slate-700"
-    />
-    <div className="flex justify-between text-xs text-slate-400 font-mono">
-      <span>{min}</span>
-      <span>{max}</span>
-    </div>
-  </div>
-);
-
-const BandPill = ({ band, language }) => {
-  const styles = {
-    "near-term": "bg-rose-100 text-rose-700 border border-rose-200",
-    "medium-term": "bg-amber-100 text-amber-700 border border-amber-200",
-    "long-term": "bg-emerald-100 text-emerald-700 border border-emerald-200",
-  };
-  return <span className={`text-xs font-semibold px-3 py-1 rounded-full ${styles[band]}`}>{copy[language].bandLabels[band]}</span>;
-};
-
-const ComparisonBar = ({ item, maxYears, isSelected, language }) => {
-  const pct = Math.min(100, (item.years / Math.max(maxYears, 1)) * 100);
-  const band = getInterpretationBand(item.years);
-  const barColors = { "near-term": "bg-rose-400", "medium-term": "bg-amber-400", "long-term": "bg-emerald-500" };
+function SliderRow({ label, value, min, max, step, onChange, valueLabel }) {
   return (
-    <div className={`group flex items-center gap-3 py-2 px-3 rounded-xl transition-all duration-150 ${isSelected ? "bg-slate-100 ring-1 ring-slate-300" : "hover:bg-slate-50"}`}>
-      <div className="w-40 shrink-0">
-        <span className={`text-xs leading-snug ${isSelected ? "font-bold text-slate-900" : "font-medium text-slate-600"}`}>
-          {item.label}
+    <div className="space-y-2.5">
+      <div className="flex items-center justify-between gap-3">
+        <label className="text-xs font-semibold uppercase tracking-[0.18em] text-white/70">{label}</label>
+        <span className="rounded-lg border border-white/15 bg-black/20 px-2.5 py-1 text-sm font-bold text-white">
+          {valueLabel}
         </span>
       </div>
-      <div className="flex-1 flex items-center gap-2">
-        <div className="flex-1 bg-slate-100 rounded-full h-2 overflow-hidden">
-          <div className={`h-2 rounded-full transition-all duration-500 ${barColors[band]}`} style={{ width: `${pct}%` }} />
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => onChange(parseFloat(e.target.value))}
+        className="h-2 w-full cursor-pointer appearance-none rounded-full bg-white/15 accent-white"
+      />
+      <div className="flex justify-between text-[11px] text-white/50">
+        <span>{min}</span>
+        <span>{max}</span>
+      </div>
+    </div>
+  );
+}
+
+function TimeUnit({ value, label, styles, urgent = false }) {
+  const display = String(Math.max(0, value)).padStart(2, "0");
+
+  return (
+    <div className="flex min-w-[96px] flex-col items-center gap-3 sm:min-w-[108px] lg:min-w-[120px]">
+      <div
+        className={`relative w-full overflow-hidden rounded-[22px] border px-3 py-4 shadow-[0_12px_30px_rgba(0,0,0,0.25)] ${styles.segment} ${
+          urgent ? "ring-1 ring-white/15" : ""
+        }`}
+      >
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-[48%] bg-[linear-gradient(180deg,rgba(255,255,255,0.18),rgba(255,255,255,0.04))]" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[50%] bg-[linear-gradient(180deg,rgba(0,0,0,0.06),rgba(0,0,0,0.28))]" />
+        <div className="pointer-events-none absolute inset-x-3 top-1/2 h-px -translate-y-1/2 bg-white/18" />
+        <div className="relative z-10 text-center text-[2.6rem] font-black leading-none text-white sm:text-[3rem] lg:text-[3.6rem]">
+          {display}
         </div>
-        <span className={`text-xs font-mono font-bold w-20 text-right ${isSelected ? "text-slate-900" : "text-slate-500"}`}>
-          {formatYears(item.years)} {language === "ja" ? "年" : "yrs"}
-        </span>
+      </div>
+      <div className="text-center text-[11px] font-bold uppercase tracking-[0.28em] text-white/75">{label}</div>
+    </div>
+  );
+}
+
+function ComparisonRow({ label, years, maxYears, isSelected, rowBand }) {
+  const width = Math.max(6, (years / Math.max(1, maxYears)) * 100);
+  const rowColor =
+    rowBand === "near"
+      ? "bg-red-300"
+      : rowBand === "mid"
+      ? "bg-amber-200"
+      : "bg-emerald-200";
+
+  return (
+    <div className={`rounded-2xl border px-4 py-3 ${isSelected ? "border-white/25 bg-white/12" : "border-white/10 bg-white/[0.05]"}`}>
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <span className="text-sm font-semibold text-white">{label}</span>
+        <span className="text-sm font-black text-white/85">{years.toFixed(1)}</span>
+      </div>
+      <div className="h-2.5 rounded-full bg-black/25">
+        <div className={`h-2.5 rounded-full ${rowColor}`} style={{ width: `${width}%` }} />
       </div>
     </div>
   );
-};
+}
 
-const DetailTabs = ({ activeTab, setActiveTab, language }) => {
-  const tabs = Object.entries(copy[language].tabs);
-  return (
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-      {tabs.map(([key, label]) => (
-        <button
-          key={key}
-          onClick={() => setActiveTab(key)}
-          className={`rounded-xl px-3 py-2 text-sm font-semibold transition ${
-            activeTab === key ? "bg-slate-900 text-white shadow-sm" : "bg-slate-100 text-slate-500 hover:text-slate-700"
-          }`}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
-  );
-};
-
-export default function AIJobDisplacementTimer() {
-  const [language, setLanguage] = useState("en");
-  const [selectedRoleId, setSelectedRoleId] = useState(ROLE_PRESETS[0].id);
+export default function App() {
+  const [lang, setLang] = useState("ja");
+  const [activeTab, setActiveTab] = useState("settings");
+  const [selectedRoleId, setSelectedRoleId] = useState("web_developer");
   const [scenario, setScenario] = useState("base");
-  const [activeTab, setActiveTab] = useState("overview");
   const [H0, setH0] = useState(DEFAULT_H0);
   const [customT, setCustomT] = useState(null);
-  const [customF, setCustomF] = useState(null);
   const [customD, setCustomD] = useState(null);
+  const [customF, setCustomF] = useState(null);
+  const [, setTick] = useState(0);
 
-  const t = copy[language];
-  const role = useMemo(() => ROLE_PRESETS.find((r) => r.id === selectedRoleId), [selectedRoleId]);
-  const roleLabel = language === "ja" ? role.labelJa : role.labelEn;
-  const roleDefensibility = language === "ja" ? role.defensibilityJa : role.defensibilityEn;
-  const roleNote = language === "ja" ? role.analystNoteJa : role.analystNoteEn;
-  const scenarioAdj = useMemo(() => getScenarioAdjustedValues(role, scenario), [role, scenario]);
-
-  const T = customT !== null ? customT : role.T;
-  const F = customF !== null ? customF : scenarioAdj.F;
-  const D = customD !== null ? customD : scenarioAdj.D;
-
-  const years = useMemo(() => calculateYearsToAutomation(T, H0, D, F), [T, H0, D, F]);
-  const targetDate = useMemo(() => addFractionalYears(new Date(), years), [years]);
-  const timeBreakdown = useMemo(() => diffToYMD(new Date(), targetDate), [targetDate]);
-  const band = getInterpretationBand(years);
-  const comparisonData = useMemo(() => buildComparisonDataset(H0, scenario, language), [H0, scenario, language]);
-  const maxCompYears = useMemo(() => Math.max(...comparisonData.map((d) => d.years)), [comparisonData]);
-  const sensitivity = useMemo(() => getSensitivitySummary(role, H0, scenario, language), [role, H0, scenario, language]);
-
-  const handleRoleChange = useCallback((id) => {
-    setSelectedRoleId(id);
-    setCustomT(null);
-    setCustomF(null);
-    setCustomD(null);
+  useEffect(() => {
+    const interval = window.setInterval(() => setTick((v) => v + 1), 1000);
+    return () => window.clearInterval(interval);
   }, []);
 
-  const handleReset = useCallback(() => {
-    setCustomT(null);
-    setCustomF(null);
-    setCustomD(null);
+  const t = copy[lang];
+  const role = useMemo(
+    () => ROLE_PRESETS.find((item) => item.id === selectedRoleId) || ROLE_PRESETS[0],
+    [selectedRoleId]
+  );
+  const scenarioAdjustment = SCENARIOS[scenario];
+
+  const T = customT ?? role.T;
+  const D = customD ?? scenarioAdjustment.d;
+  const F = customF ?? Math.max(0, role.F + scenarioAdjustment.fDelta);
+
+  const yearsToAutomation = useMemo(
+    () => calculateYearsToAutomation(T, H0, D, F),
+    [T, H0, D, F]
+  );
+  const band = getBand(yearsToAutomation);
+  const styles = getBandStyles(band);
+  const targetDate = useMemo(() => getFutureDate(yearsToAutomation), [yearsToAutomation]);
+  const countdown = getDetailedCountdown(targetDate);
+
+  const comparisonRows = useMemo(() => {
+    return ROLE_PRESETS.map((item) => {
+      const scenarioF = Math.max(0, item.F + scenarioAdjustment.fDelta);
+      const years = calculateYearsToAutomation(item.T, H0, scenarioAdjustment.d, scenarioF);
+      return {
+        id: item.id,
+        label: lang === "ja" ? item.labelJa : item.labelEn,
+        years,
+        band: getBand(years),
+      };
+    }).sort((a, b) => a.years - b.years);
+  }, [H0, lang, scenarioAdjustment]);
+
+  const maxComparisonYears = Math.max(...comparisonRows.map((item) => item.years));
+  const roleLabel = lang === "ja" ? role.labelJa : role.labelEn;
+  const roleProfile = lang === "ja" ? role.profileJa : role.profileEn;
+  const roleDefenses = lang === "ja" ? role.defensibilityJa : role.defensibilityEn;
+  const roleNote = lang === "ja" ? role.noteJa : role.noteEn;
+
+  const handleReset = () => {
     setScenario("base");
+    setSelectedRoleId("web_developer");
     setH0(DEFAULT_H0);
-  }, []);
-
-  const bandAccentMap = {
-    "near-term": { ring: "ring-rose-200", text: "text-rose-600", bg: "bg-rose-50" },
-    "medium-term": { ring: "ring-amber-200", text: "text-amber-600", bg: "bg-amber-50" },
-    "long-term": { ring: "ring-emerald-200", text: "text-emerald-600", bg: "bg-emerald-50" },
+    setCustomT(null);
+    setCustomD(null);
+    setCustomF(null);
   };
-  const accent = bandAccentMap[band];
 
-  const scenarioLabel = language === "ja" ? SCENARIOS[scenario].labelJa : SCENARIOS[scenario].labelEn;
-
-  const renderActiveTab = () => {
-    if (activeTab === "parameters") {
-      return (
-        <div className={`${accent.bg} rounded-2xl border ${accent.ring} p-4 text-sm`}>
-          <p className="font-bold text-slate-700 text-xs uppercase tracking-wider mb-3">{t.currentParameters}</p>
-          <div className="grid grid-cols-2 gap-3">
-            {[
-              ["T", `${T}h · ${t.taskHorizon}`],
-              ["H₀", `${H0.toFixed(2)}h · ${t.aiHorizon}`],
-              ["D", `${D.toFixed(2)}y · ${t.doublingTime}`],
-              ["F", `${F.toFixed(1)}y · ${t.friction}`],
-            ].map(([k, v]) => (
-              <div key={k} className="rounded-xl bg-white/70 p-3 border border-white/70">
-                <div className="font-mono font-bold text-slate-700">{k}</div>
-                <div className="text-slate-500 text-xs mt-1">{v}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      );
-    }
-
-    if (activeTab === "assessment") {
-      return (
-        <div className="grid sm:grid-cols-2 gap-4">
-          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-3">
-            <div>
-              <p className="text-xs text-slate-400 font-medium uppercase tracking-wider mb-1">{t.profile}</p>
-              <Tag color="slate">{getRoleOutcomeLabel(role.displacementProfile, language)}</Tag>
-            </div>
-            <div>
-              <p className="text-xs text-slate-400 font-medium uppercase tracking-wider mb-2">{t.defensibility}</p>
-              <div className="flex flex-wrap gap-1.5">
-                {roleDefensibility.map((d) => (
-                  <Tag key={d} color="blue">{d}</Tag>
-                ))}
-              </div>
-            </div>
-          </div>
-          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-500 leading-relaxed">
-            {roleNote}
-          </div>
-        </div>
-      );
-    }
-
-    if (activeTab === "sensitivity") {
-      return (
-        <div className="grid sm:grid-cols-3 gap-4">
-          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-            <p className="text-xs text-slate-400 font-medium uppercase tracking-wider">{t.diffFromBase}</p>
-            <p className={`mt-2 text-3xl font-black font-mono ${sensitivity.delta > 0 ? "text-emerald-600" : sensitivity.delta < 0 ? "text-rose-600" : "text-slate-600"}`}>
-              {sensitivity.delta > 0 ? "+" : ""}
-              {sensitivity.delta.toFixed(1)}
-              {language === "ja" ? "年" : "y"}
-            </p>
-            <p className="mt-2 text-xs text-slate-500">
-              {sensitivity.absDelta < 0.05 ? sensitivity.unchanged : t.estimateMoved(sensitivity.absDelta.toFixed(1), sensitivity.direction)}
-            </p>
-          </div>
-          <div className="sm:col-span-2 rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2">
-            <p className="text-xs text-slate-400 font-medium uppercase tracking-wider">{t.modelSensitivity}</p>
-            <p className="text-sm font-bold text-slate-800">{sensitivity.sensitivity}</p>
-            <p className="text-xs text-slate-500 leading-relaxed">{sensitivity.description}</p>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              {scenario !== "base"
-                ? t.sensitivitySentence(scenarioLabel, sensitivity.absDelta.toFixed(1), sensitivity.sensitivity)
-                : t.sensitivityHint}
-            </p>
-          </div>
-        </div>
-      );
-    }
-
-    return (
-      <div className="grid sm:grid-cols-3 gap-4">
-        <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-          <p className="text-xs text-slate-400 font-medium uppercase tracking-wider">{t.estimatedDate}</p>
-          <p className="mt-2 text-lg font-bold text-slate-900">{formatDateLabel(targetDate, language)}</p>
-        </div>
-        <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:col-span-2">
-          <p className="text-xs text-slate-400 font-medium uppercase tracking-wider">{t.selectedRole}</p>
-          <p className="mt-2 text-lg font-bold text-slate-900">{roleLabel}</p>
-          <p className="mt-2 text-sm text-slate-500 leading-relaxed">{t.narratives[band]}</p>
-        </div>
-      </div>
-    );
-  };
+  const timeUnits = [
+    { key: "years", value: countdown.years, label: t.labels.years },
+    { key: "months", value: countdown.months, label: t.labels.months },
+    { key: "days", value: countdown.days, label: t.labels.days },
+    { key: "hours", value: countdown.hours, label: t.labels.hours },
+    { key: "minutes", value: countdown.minutes, label: t.labels.minutes },
+    { key: "seconds", value: countdown.seconds, label: t.labels.seconds },
+  ];
 
   return (
-    <div className="min-h-screen bg-slate-50 font-sans">
-      <header className="bg-white border-b border-slate-100 sticky top-0 z-20 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+    <div className="min-h-screen bg-[#07111b] text-white">
+      <div className={`pointer-events-none fixed inset-0 bg-gradient-to-br ${styles.pageGlow}`} />
+      <header className="sticky top-0 z-30 border-b border-white/12 bg-[#08121d]/92 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6">
           <div>
-            <h1 className="text-base font-extrabold tracking-tight text-slate-900 leading-none">{t.title}</h1>
-            <p className="text-xs text-slate-400 mt-0.5 font-medium">{t.subtitle}</p>
+            <h1 className="text-lg font-black tracking-tight text-white sm:text-xl">{t.appTitle}</h1>
+            <p className="text-sm text-white/70">{t.appSub}</p>
           </div>
-          <div className="flex items-center gap-2">
-            <div className="inline-flex rounded-full bg-slate-100 p-1 border border-slate-200">
-              {[
-                ["en", "EN"],
-                ["ja", "日本語"],
-              ].map(([value, label]) => (
-                <button
-                  key={value}
-                  onClick={() => setLanguage(value)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-semibold transition ${language === value ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"}`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-slate-400 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-full">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block animate-pulse" />
-              {t.liveModel}
+          <div className="flex items-center gap-3">
+            <span className={`hidden rounded-full border px-3 py-1 text-xs font-bold sm:inline-flex ${styles.pill}`}>
+              {t.live}
             </span>
+            <button
+              onClick={() => setLang((prev) => (prev === "ja" ? "en" : "ja"))}
+              className="rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-black tracking-[0.2em] text-white transition hover:bg-white/16"
+            >
+              {t.toggle}
+            </button>
           </div>
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-        <section className={`bg-white rounded-2xl shadow-sm border ${accent.ring} ring-2 p-6 sm:p-8 space-y-5`}>
-          <DetailTabs activeTab={activeTab} setActiveTab={setActiveTab} language={language} />
+      <main className="relative z-10 mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
+        <section className="overflow-hidden rounded-[32px] border border-white/12 bg-[linear-gradient(180deg,rgba(255,255,255,0.08),rgba(255,255,255,0.03))] p-5 shadow-[0_24px_60px_rgba(0,0,0,0.28)] sm:p-8">
+          <div className={`mb-5 h-1.5 w-full rounded-full bg-gradient-to-r ${styles.headerBar}`} />
 
-          <div className="flex flex-col lg:flex-row lg:items-stretch gap-6">
-            <div className="flex-1 space-y-4">
-              <div className="flex items-center gap-2 flex-wrap">
-                <BandPill band={band} language={language} />
-                <span className="text-xs text-slate-400 font-medium">{scenarioLabel} {language === "ja" ? "シナリオ" : "scenario"}</span>
+          <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className={`rounded-full border px-3 py-1 text-xs font-black uppercase tracking-[0.22em] ${styles.pill}`}>
+                  {t.pressure}
+                </span>
+                <span className="text-xs font-bold uppercase tracking-[0.22em] text-white/75">
+                  {lang === "ja" ? SCENARIOS[scenario].labelJa : SCENARIOS[scenario].labelEn}
+                </span>
+                <span className={`h-2.5 w-2.5 rounded-full ${styles.dot}`} />
               </div>
 
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400 mb-3">{t.timerUntil}</p>
-                <div className="grid grid-cols-3 gap-3">
-                  {[
-                    [timeBreakdown.years, t.years],
-                    [timeBreakdown.months, t.months],
-                    [timeBreakdown.days, t.days],
-                  ].map(([value, label]) => (
-                    <div key={label} className={`${accent.bg} rounded-2xl border ${accent.ring} px-4 py-5 text-center`}>
-                      <div className={`text-4xl sm:text-5xl font-black leading-none ${accent.text}`}>{value}</div>
-                      <div className="mt-2 text-xs font-semibold uppercase tracking-wider text-slate-500">{label}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="text-sm text-slate-500">
-                  <span className="font-semibold text-slate-700">{t.decimalYears}:</span> {formatYears(years)}
-                </div>
-                <div className="text-sm text-slate-500">
-                  <span className="font-semibold text-slate-700">{t.estimatedDate}:</span> {formatDateLabel(targetDate, language)}
-                </div>
+                <h2 className="text-3xl font-black leading-none text-white sm:text-5xl lg:text-6xl">
+                  {t.until}
+                </h2>
+                <p className={`mt-3 text-base font-semibold ${styles.accent}`}>{roleLabel}</p>
               </div>
             </div>
 
-            <div className="lg:w-[38%]">
-              {renderActiveTab()}
+            <div className="grid gap-2 rounded-3xl border border-white/14 bg-black/18 p-4 text-sm text-white/85 sm:min-w-[320px]">
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-white/65">{t.selectedRole}</span>
+                <span className="text-right font-bold text-white">{roleLabel}</span>
+              </div>
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-white/65">{t.targetDate}</span>
+                <span className="text-right font-bold text-white">{formatDate(targetDate, lang)}</span>
+              </div>
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-white/65">{t.roleCount}</span>
+                <span className="font-bold text-white">{ROLE_PRESETS.length}</span>
+              </div>
             </div>
           </div>
 
-          <div className="pt-4 border-t border-slate-100">
-            <p className="text-xs text-slate-400 leading-relaxed max-w-3xl">
-              <strong className="text-slate-500">{t.noteTitle}</strong> {t.noteBody}
-            </p>
+          <div className="flex flex-wrap items-end justify-center gap-3 sm:gap-4 lg:gap-5">
+            {timeUnits.map((unit, index) => (
+              <div key={unit.key} className="flex items-center gap-3">
+                <TimeUnit
+                  value={unit.value}
+                  label={unit.label}
+                  styles={styles}
+                  urgent={band === "near" || unit.key === "seconds" || unit.key === "days"}
+                />
+                {index < timeUnits.length - 1 && (
+                  <div className="hidden pb-9 text-3xl font-black text-white/30 md:block">:</div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm font-medium text-white/88">{t.reliability}</p>
+            <p className="text-sm font-bold text-white/70">{t.countdownMeta}</p>
           </div>
         </section>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <section className="lg:col-span-1 space-y-6">
-            <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-5 space-y-5">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold text-slate-800">{t.modelSettings}</h2>
-                <button onClick={handleReset} className="text-xs text-slate-400 hover:text-slate-700 font-semibold underline underline-offset-2 transition-colors">
-                  {t.reset}
-                </button>
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-2">{t.role}</label>
-                <select
-                  value={selectedRoleId}
-                  onChange={(e) => handleRoleChange(e.target.value)}
-                  className="w-full text-sm border border-slate-200 rounded-xl px-3 py-2.5 bg-white text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-slate-300 cursor-pointer"
-                >
-                  {ROLE_PRESETS.map((r) => (
-                    <option key={r.id} value={r.id}>{language === "ja" ? r.labelJa : r.labelEn}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-2">{t.scenario}</label>
-                <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl">
-                  {Object.entries(SCENARIOS).map(([key, s]) => (
-                    <button
-                      key={key}
-                      onClick={() => setScenario(key)}
-                      className={`text-xs font-semibold py-2 rounded-lg transition-all duration-150 ${scenario === key ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}
-                    >
-                      {language === "ja" ? s.labelJa : s.labelEn}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="border-t border-slate-100 pt-4 space-y-5">
-                <SliderRow label={t.sliders.t} value={T} min={0.5} max={48} step={0.5} onChange={(v) => setCustomT(v)} displayValue={`${T}h`} />
-                <SliderRow label={t.sliders.h0} value={H0} min={0.1} max={8} step={0.05} onChange={setH0} displayValue={`${H0.toFixed(2)}h`} />
-                <SliderRow label={t.sliders.d} value={D} min={0.2} max={3} step={0.05} onChange={(v) => setCustomD(v)} displayValue={`${D.toFixed(2)}y`} />
-                <SliderRow label={t.sliders.f} value={F} min={0} max={8} step={0.1} onChange={(v) => setCustomF(safeClamp(v, 0))} displayValue={`${F.toFixed(1)}y`} />
-              </div>
-            </div>
-
-            <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-5 space-y-4">
-              <h2 className="text-sm font-bold text-slate-800">{t.formulaTitle}</h2>
-              <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-center">
-                <p className="font-mono text-sm font-bold text-slate-800 leading-relaxed">{t.formulaText}</p>
-              </div>
-              <dl className="space-y-2.5 text-xs">
-                {[
-                  ["T", t.definitions.t],
-                  ["H₀", t.definitions.h0],
-                  ["D", t.definitions.d],
-                  ["F", t.definitions.f],
-                ].map(([k, v]) => (
-                  <div key={k} className="flex gap-3">
-                    <dt className="font-mono font-bold text-slate-700 w-6 shrink-0">{k}</dt>
-                    <dd className="text-slate-500 leading-snug">{v}</dd>
-                  </div>
-                ))}
-              </dl>
-              <div className="border-t border-slate-100 pt-3 space-y-2 text-xs text-slate-400 leading-relaxed">
-                {t.formulaNotes.map((note) => (
-                  <p key={note}>{note}</p>
-                ))}
-              </div>
-            </div>
-          </section>
-
-          <div className="lg:col-span-2 space-y-6">
-            <section className="bg-white rounded-2xl shadow-sm border border-slate-100 p-5 space-y-4">
-              <h2 className="text-sm font-bold text-slate-800">{t.assessmentTitle}</h2>
-              <div className="flex flex-wrap items-start gap-4">
-                <div className="flex-1 min-w-[200px]">
-                  <p className="text-xs text-slate-400 font-medium uppercase tracking-wider mb-1">{t.profile}</p>
-                  <Tag color="slate">{getRoleOutcomeLabel(role.displacementProfile, language)}</Tag>
-                </div>
-                <div className="flex-1 min-w-[200px]">
-                  <p className="text-xs text-slate-400 font-medium uppercase tracking-wider mb-1">{t.defensibility}</p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {roleDefensibility.map((d) => <Tag key={d} color="blue">{d}</Tag>)}
-                  </div>
-                </div>
-              </div>
-              <div className="bg-slate-50 border border-slate-100 rounded-xl p-4">
-                <p className="text-xs text-slate-500 leading-relaxed">{roleNote}</p>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                {t.phases.map(([stage, desc]) => (
-                  <div key={stage} className="bg-slate-50 rounded-xl p-3 border border-slate-100 text-center space-y-1">
-                    <p className="font-semibold text-slate-700">{stage}</p>
-                    <p className="text-slate-400 leading-snug">{desc}</p>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            <section className="bg-white rounded-2xl shadow-sm border border-slate-100 p-5 space-y-3">
-              <div className="flex items-center justify-between gap-3 flex-wrap">
-                <h2 className="text-sm font-bold text-slate-800">{t.comparisonTitle}</h2>
-                <div className="flex items-center gap-4 text-xs text-slate-400 font-medium">
-                  <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-rose-400 inline-block" />{t.short}</span>
-                  <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-amber-400 inline-block" />{t.medium}</span>
-                  <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />{t.long}</span>
-                </div>
-              </div>
-              <p className="text-xs text-slate-400">{t.ascending} · {t.comparisonMeta}: {scenarioLabel} · H₀ = {H0.toFixed(2)}h</p>
-              <div className="space-y-0.5">
-                {comparisonData.map((item) => (
-                  <ComparisonBar key={item.id} item={item} maxYears={maxCompYears} isSelected={item.id === selectedRoleId} language={language} />
-                ))}
-              </div>
-            </section>
-
-            <section className="bg-white rounded-2xl shadow-sm border border-slate-100 p-5 space-y-3">
-              <h2 className="text-sm font-bold text-slate-800">{t.sensitivityTitle}</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="bg-slate-50 rounded-xl p-4 border border-slate-100 space-y-1">
-                  <p className="text-xs text-slate-400 font-medium uppercase tracking-wider">{t.diffFromBase}</p>
-                  <p className={`text-2xl font-black font-mono ${sensitivity.delta > 0 ? "text-emerald-600" : sensitivity.delta < 0 ? "text-rose-600" : "text-slate-600"}`}>
-                    {sensitivity.delta > 0 ? "+" : ""}{sensitivity.delta.toFixed(1)}{language === "ja" ? "年" : "y"}
-                  </p>
-                  <p className="text-xs text-slate-500">
-                    {sensitivity.absDelta < 0.05 ? sensitivity.unchanged : t.estimateMoved(sensitivity.absDelta.toFixed(1), sensitivity.direction)}
-                  </p>
-                </div>
-                <div className="sm:col-span-2 bg-slate-50 rounded-xl p-4 border border-slate-100 space-y-2">
-                  <p className="text-xs text-slate-400 font-medium uppercase tracking-wider">{t.modelSensitivity}</p>
-                  <p className="text-sm font-bold text-slate-800">{sensitivity.sensitivity}</p>
-                  <p className="text-xs text-slate-500 leading-relaxed">{sensitivity.description}</p>
-                  <p className="text-xs text-slate-400 leading-relaxed">
-                    {scenario !== "base"
-                      ? t.sensitivitySentence(scenarioLabel, sensitivity.absDelta.toFixed(1), sensitivity.sensitivity)
-                      : t.sensitivityHint}
-                  </p>
-                </div>
-              </div>
-            </section>
-
-            <section className="bg-slate-800 text-slate-300 rounded-2xl p-5 space-y-3">
-              <h2 className="text-xs font-bold text-slate-200 uppercase tracking-wider">{t.disclaimerTitle}</h2>
-              <p className="text-xs leading-relaxed">{t.disclaimer1}</p>
-              <p className="text-xs text-slate-400 leading-relaxed">{t.disclaimer2}</p>
-            </section>
+        <section className="rounded-[28px] border border-white/12 bg-white/[0.05] p-3 sm:p-4">
+          <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+            {TAB_KEYS.map((tab) => (
+              <button
+                key={tab}
+                onClick={() => setActiveTab(tab)}
+                className={`rounded-2xl px-4 py-3 text-sm font-black transition ${
+                  activeTab === tab
+                    ? `border ${styles.selected} text-white shadow-[0_8px_30px_rgba(0,0,0,0.20)]`
+                    : "border border-white/10 bg-white/[0.03] text-white/80 hover:bg-white/[0.08] hover:text-white"
+                }`}
+              >
+                {t.tabs[tab]}
+              </button>
+            ))}
           </div>
-        </div>
+        </section>
+
+        <section className="rounded-[28px] border border-white/12 bg-[linear-gradient(180deg,rgba(255,255,255,0.06),rgba(255,255,255,0.03))] p-5 shadow-[0_14px_40px_rgba(0,0,0,0.18)] sm:p-6">
+          {activeTab === "settings" && (
+            <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+              <div className="space-y-5">
+                <div>
+                  <div className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-white/65">{t.role}</div>
+                  <select
+                    value={selectedRoleId}
+                    onChange={(e) => {
+                      setSelectedRoleId(e.target.value);
+                      setCustomT(null);
+                      setCustomD(null);
+                      setCustomF(null);
+                    }}
+                    className="w-full rounded-2xl border border-white/16 bg-[#0b1826] px-4 py-3 text-sm font-semibold text-white outline-none"
+                  >
+                    {ROLE_PRESETS.map((item) => (
+                      <option key={item.id} value={item.id} className="bg-[#0b1826] text-white">
+                        {lang === "ja" ? item.labelJa : item.labelEn}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <div className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-white/65">{t.scenario}</div>
+                  <div className="grid grid-cols-3 gap-2">
+                    {Object.entries(SCENARIOS).map(([key, item]) => (
+                      <button
+                        key={key}
+                        onClick={() => {
+                          setScenario(key);
+                          setCustomD(null);
+                          setCustomF(null);
+                        }}
+                        className={`rounded-2xl border px-4 py-3 text-sm font-black transition ${
+                          scenario === key
+                            ? `text-white ${styles.selected}`
+                            : "border-white/10 bg-white/[0.04] text-white/80 hover:bg-white/[0.08]"
+                        }`}
+                      >
+                        {lang === "ja" ? item.labelJa : item.labelEn}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid gap-5">
+                  <SliderRow label={`${t.taskHorizon} (${t.hours})`} value={T} min={0.5} max={48} step={0.5} onChange={setCustomT} valueLabel={`${T} ${t.hours}`} />
+                  <SliderRow label={`${t.aiHorizon} (${t.hours})`} value={H0} min={0.1} max={8} step={0.05} onChange={setH0} valueLabel={`${H0.toFixed(2)} ${t.hours}`} />
+                  <SliderRow label={`${t.doubling} (${t.years})`} value={D} min={0.2} max={3} step={0.05} onChange={setCustomD} valueLabel={`${D.toFixed(2)} ${t.years}`} />
+                  <SliderRow label={`${t.friction} (${t.years})`} value={F} min={0} max={8} step={0.1} onChange={setCustomF} valueLabel={`${F.toFixed(1)} ${t.years}`} />
+                </div>
+              </div>
+
+              <div className="space-y-4 rounded-[24px] border border-white/14 bg-black/18 p-5">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="text-xs font-bold uppercase tracking-[0.2em] text-white/60">T / H₀ / D / F</div>
+                    <div className="mt-2 text-4xl font-black text-white">
+                      {yearsToAutomation.toFixed(1)} {t.years}
+                    </div>
+                  </div>
+                  <button
+                    onClick={handleReset}
+                    className="rounded-xl border border-white/16 bg-white/8 px-3 py-2 text-xs font-black text-white hover:bg-white/14"
+                  >
+                    {t.reset}
+                  </button>
+                </div>
+                <div className="h-3 overflow-hidden rounded-full bg-black/25">
+                  <div
+                    className={`h-full rounded-full bg-gradient-to-r ${styles.meter}`}
+                    style={{ width: `${Math.min(100, (yearsToAutomation / 10) * 100)}%` }}
+                  />
+                </div>
+                <p className="text-sm leading-7 text-white/80">
+                  {lang === "ja"
+                    ? "色は近い将来ほど強く、遠い将来ほど穏やかになります。"
+                    : "The color intensity increases as the estimate moves closer in time."}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {activeTab === "assessment" && (
+            <div className="grid gap-5 lg:grid-cols-[0.9fr_1.1fr]">
+              <div className="space-y-4 rounded-[24px] border border-white/14 bg-black/18 p-5">
+                <div>
+                  <div className="text-xs font-bold uppercase tracking-[0.2em] text-white/60">{t.selectedRole}</div>
+                  <div className="mt-2 text-2xl font-black text-white">{roleLabel}</div>
+                </div>
+                <div>
+                  <div className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-white/60">{t.pressure}</div>
+                  <Tag>{roleProfile}</Tag>
+                </div>
+                <div>
+                  <div className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-white/60">{t.defenses}</div>
+                  <div className="flex flex-wrap gap-2">
+                    {roleDefenses.map((item) => (
+                      <Tag key={item}>{item}</Tag>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-[24px] border border-white/14 bg-black/18 p-5">
+                <div className="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-white/60">{t.note}</div>
+                <p className="text-base leading-8 text-white/92">{roleNote}</p>
+              </div>
+            </div>
+          )}
+
+          {activeTab === "comparison" && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="text-sm font-semibold text-white/82">{t.comparisonCaption}</div>
+                <div className="text-sm font-bold text-white/70">{ROLE_PRESETS.length}</div>
+              </div>
+              <div className="grid gap-3 md:grid-cols-2">
+                {comparisonRows.map((item) => (
+                  <ComparisonRow
+                    key={item.id}
+                    label={item.label}
+                    years={item.years}
+                    maxYears={maxComparisonYears}
+                    isSelected={item.id === selectedRoleId}
+                    rowBand={item.band}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {activeTab === "formula" && (
+            <div className="grid gap-5 lg:grid-cols-[0.9fr_1.1fr]">
+              <div className="rounded-[24px] border border-white/14 bg-black/18 p-6 text-center">
+                <div className="mb-3 text-xs font-bold uppercase tracking-[0.24em] text-white/60">{t.formulaTitle}</div>
+                <div className="text-2xl font-black text-white sm:text-3xl">log₂(T / H₀) × D + F</div>
+              </div>
+              <div className="space-y-4 rounded-[24px] border border-white/14 bg-black/18 p-6">
+                <p className="text-base font-semibold text-white">{t.formulaExplain1}</p>
+                <p className="text-sm leading-7 text-white/82">{t.formulaExplain2}</p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Tag>T = {lang === "ja" ? "典型タスク時間" : "typical uninterrupted task time"}</Tag>
+                  <Tag>H₀ = {lang === "ja" ? "現在のAIホライズン" : "current AI task horizon"}</Tag>
+                  <Tag>D = {lang === "ja" ? "能力倍増時間" : "capability doubling time"}</Tag>
+                  <Tag>F = {lang === "ja" ? "制度・導入摩擦" : "institutional / deployment friction"}</Tag>
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
       </main>
     </div>
   );
